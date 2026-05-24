@@ -1,8 +1,6 @@
 package com.likelion14.PBL_Spring.member.controller;
 
-import com.likelion14.PBL_Spring.member.domain.role.Lion;
-import com.likelion14.PBL_Spring.member.domain.role.Role;
-import com.likelion14.PBL_Spring.member.domain.role.Staff;
+import com.likelion14.PBL_Spring.member.domain.Member;
 import com.likelion14.PBL_Spring.member.dto.*;
 import com.likelion14.PBL_Spring.member.service.MemberService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -10,7 +8,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -26,104 +23,77 @@ public class MemberController {
     // POST /members/lions : lion 등록 (Create)
     @Operation(summary = "Lion(아기사자) 등록")
     @PostMapping("/lions")
-    public ResponseEntity<LionResponse> createLion(@RequestBody LionCreateRequest request) {
-        Role lion = memberService.createLion(request);
-        if (lion == null) {
+    public ResponseEntity<MemberResponse> createLion(@RequestBody LionCreateRequest request) {
+        Member member = memberService.createLion(request);
+        if (member == null) {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
-        return ResponseEntity.status(HttpStatus.CREATED).body(LionResponse.from((Lion) lion));
+        return ResponseEntity.status(HttpStatus.CREATED).body(MemberResponse.from(member));
 
     }
 
     // POST /members/staffs : staff 등록 (Create)
     @Operation(summary = "Staff(운영진) 등록")
     @PostMapping("/staffs")
-    public ResponseEntity<StaffResponse> createStaff(@RequestBody StaffCreateRequest request) {
-        Role staff = memberService.createStaff(request);
-        if (staff == null) {
+    public ResponseEntity<MemberResponse> createStaff(@RequestBody StaffCreateRequest request) {
+        Member member = memberService.createStaff(request);
+        if (member == null) {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
-        return ResponseEntity.status(HttpStatus.CREATED).body(StaffResponse.from((Staff) staff));
-    }
-
-    // GET /members/{name} : 단건 조회 (Read)
-    @Operation(summary = "이름으로 단일 멤버 조회")
-    @GetMapping("/{name}")
-    public ResponseEntity<?> getMember(@PathVariable String name) {
-        // ? = "뭐가 들어갈지 미리 확정 못해"
-        // 왜냐면 Lion이면 LionResponse, Staff면 StaffResponse가 들어오니까
-
-        Role member = memberService.searchByName(name);
-        if (member == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(toResponse(member));
+        return ResponseEntity.status(HttpStatus.CREATED).body(MemberResponse.from(member));
     }
 
     // Get /members: 전체 멤버 조회 요청
-    @Operation(summary = "전체 멤버 조회 또는 이름으로 검색")
-    @GetMapping("")
-    public ResponseEntity<List<Object>> getAllMembers(@RequestParam(required = false) String name) {
-
-
-        List<Object> response = new ArrayList<>();
-
-        // GET /members : ?name= 없이 온 경우 → 전체 조회
-        if (name == null) {
-            List<Role> members = memberService.getAllMembers();
-            for (Role member : members) {
-                response.add(toResponse(member));
-                // Lion이면 LionResponse, Staff면 StaffResponse로 변환해서 담기
-            }
-        } else {    // GET /members?name=홍길동 : ?name= 있는 경우 → 이름 검색
-            List<Role> members = memberService.findAllByName(name);
-            for (Role member : members) {
-                response.add(toResponse(member));
-                // 위와 동일: Lion이면 LionResponse, Staff면 StaffResponse로 변환해서 담기
-            }
-        }
-
-        return ResponseEntity.ok(response);
-
+    @Operation(summary = "전체 멤버 조회")
+    @GetMapping
+    public ResponseEntity<List<MemberResponse>> getAllMembers() {
+        List<MemberResponse> responses = memberService.getAllMembers().stream()
+                .map(MemberResponse::from)
+                .toList();
+        return ResponseEntity.ok(responses);
     }
 
-    private Object toResponse(Role role) {
-    // Object  = 반환 타입이 뭐든 될 수 있음 (LionResponse도 되고 StaffResponse도 되고)
+    // GET /members/{id} : 단건 조회
+    @Operation(summary = "이름으로 단일 멤버 조회")
+    @GetMapping("/{id}")
+    public ResponseEntity<MemberResponse> getMember(@PathVariable Long id) {
 
-        if (role instanceof Lion lion) {
-            return LionResponse.from(lion);
-        } else if (role instanceof Staff staff) {
-            return StaffResponse.from(staff);
+        Member member = memberService.findById(id);
+        if (member == null) {
+            return ResponseEntity.notFound().build();
         }
-        return role;
+        return ResponseEntity.ok(MemberResponse.from(member));
     }
 
+    // PUT /members/lions/{id} : Lion 수정
     @Operation(summary = "Lion 정보 수정")
-    @PutMapping("/lions/{name}")
-    public ResponseEntity<LionResponse> updatelion(@PathVariable String name,
+    @PutMapping("/lions/{id}")
+    public ResponseEntity<MemberResponse> updateLion(@PathVariable Long id,
                                                    @RequestBody LionUpdateRequest request) {
-        Role updated = memberService.updateLion(name, request);
+        Member updated = memberService.updateLion(id, request);
         if (updated == null) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(LionResponse.from((Lion) updated));
+        return ResponseEntity.ok(MemberResponse.from(updated));
     }
 
+    // PUT /members/staffs/{id} : Staff 수정
     @Operation(summary = "Staff 정보 수정")
-    @PutMapping("/staffs/{name}")
-    public ResponseEntity<StaffResponse> updateStaff(@PathVariable String name,
+    @PutMapping("/staffs/{id}")
+    public ResponseEntity<MemberResponse> updateStaff(@PathVariable Long id,
                                                    @RequestBody StaffUpdateRequest request) {
-        Role updated = memberService.updateStaff(name, request);
+        Member updated = memberService.updateStaff(id, request);
         if (updated == null) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(StaffResponse.from((Staff) updated));
+        return ResponseEntity.ok(MemberResponse.from(updated));
     }
 
+    // DELETE /members/{id} : 멤버 삭제
     @Operation(summary = "멤버 삭제")
-    @DeleteMapping("/{name}")
-    public ResponseEntity<Void> deleteMember(@PathVariable String name) {
-        boolean success = memberService.deleteMember(name);
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteMember(@PathVariable Long id) {
+        boolean success = memberService.deleteMember(id);
         if (!success) {
             return ResponseEntity.notFound().build();
         }

@@ -1,8 +1,7 @@
 package com.likelion14.PBL_Spring.member.service;
 
-import com.likelion14.PBL_Spring.member.domain.role.Lion;
-import com.likelion14.PBL_Spring.member.domain.role.Role;
-import com.likelion14.PBL_Spring.member.domain.role.Staff;
+import com.likelion14.PBL_Spring.member.domain.Member;
+import com.likelion14.PBL_Spring.member.domain.RoleType;
 import com.likelion14.PBL_Spring.member.dto.LionCreateRequest;
 import com.likelion14.PBL_Spring.member.dto.LionUpdateRequest;
 import com.likelion14.PBL_Spring.member.dto.StaffCreateRequest;
@@ -39,79 +38,88 @@ public class MemberService {
         this.repository = repository;
     }
 
-    public boolean register(Role member) {
-        if (repository.existsByName(member.getName())) {
-            return false;
-        }
-        repository.save(member);
-        return true;
+    // 이름으로 검색
+    public Member searchByName(String name) {
+        return repository.findByName(name).orElse(null);
     }
 
-    public Role searchByName(String name) {
-        return repository.findByName(name);
-    }
-
-    public List<Role> getAllMembers() {
+    // 전체 조회
+    public List<Member> getAllMembers() {
         return repository.findAll();
     }
 
-    public boolean isEmpty() {
-        return repository.findAll().isEmpty();
+    // ID로 조회
+    public Member findById(Long id) {
+        return repository.findById(id).orElse(null);  // 없으면 null 반환
     }
 
+    // 삭제
+    public boolean deleteMember(Long id) {
+        if (!repository.existsById(id)) {    // id로 멤버가 존재하는지 확인
+            return false;                    // 없으면 false 반환
+        }
+        repository.deleteById(id);           // DB에서 삭제
+        return true;                         // 성공하면 true 반환
+    }
 
-    public Role createLion(LionCreateRequest request) {
-        Lion lion = new Lion(request.getName(), request.getMajor(),
-                request.getGeneration(), request.getPart(), request.getStudentId());
+    // Lion 등록
+    public Member createLion(LionCreateRequest request) {
 
         if (repository.existsByName(request.getName())) {
             return null;
         }
 
-        repository.save(lion);
-        return lion;
+        Member member = Member.builder()
+                .name("홍길동")
+                .major("컴퓨터공학과")
+                .generation(13)
+                .part("BE")
+                .roleType(RoleType.LION)
+                .studentId("20201234")
+                .position("아기사자")
+                .build();
+
+        return repository.save(member);
     }
 
-    public Role createStaff(StaffCreateRequest request) {
-        Staff staff = new Staff(request.getName(), request.getMajor(),
-                request.getGeneration(), request.getPart(), request.getPosition());
+    public Member createStaff(StaffCreateRequest request) {
 
         if (repository.existsByName(request.getName())) {
             return null;
         }
 
-        repository.save(staff);
-        return staff;
+        Member member = new Member(request.getName(), request.getMajor(), request.getGeneration(),
+                request.getPart(), RoleType.STAFF, null, request.getPosition());
+
+        return repository.save(member);
     }
 
-    public Role updateLion(String name, LionUpdateRequest request) {
-        if (repository.findByName(name) == null) {
-            return null;
+    public Member updateLion(Long id, LionUpdateRequest request) {
+
+        Member member = repository.findById(id).orElse(null);   // id로 멤버 찾기, 없으면 null
+
+        if (member == null) {
+            return null;        // 해당 id의 멤버가 없으면 null 반환
         }
 
-        Lion updated = new Lion(name, request.getMajor(),
-                request.getGeneration(), request.getPart(), request.getStudentId());
-        repository.updateByName(name, updated);
-        return updated;
+        // 기본 정보 수정: 기존 멤버를 찾아서 값만 바꿈
+        member.updateInfo(request.getMajor(), request.getGeneration(), request.getPart());
+        member.updateStudentId(request.getStudentId());     // 학번 수정
+        return repository.save(member);                     //  수정된 멤버를 DB에 저장 후 반환
     }
 
-    public Role updateStaff(String name, StaffUpdateRequest request) {
-        if (repository.findByName(name) == null) {
-            return null;
+    public Member updateStaff(Long id, StaffUpdateRequest request) {
+
+        Member member = repository.findById(id).orElse(null);   // id로 멤버 찾기, 없으면 null
+
+        if (member == null) {
+            return null;        // 해당 id의 멤버가 없으면 null 반환
         }
 
-        Staff updated = new Staff(name, request.getMajor(),
-                request.getGeneration(), request.getPart(), request.getPosition());
-        repository.updateByName(name, updated);
-        return updated;
-    }
-
-    public boolean deleteMember(String name) {
-        return repository.deleteMember(name);
-    }
-
-    public List<Role> findAllByName(String name) {
-        return repository.findAllByName(name);
+        // 기본 정보 수정: 기존 멤버를 찾아서 값만 바꿈
+        member.updateInfo(request.getMajor(), request.getGeneration(), request.getPart());
+        member.updatePosition(request.getPosition());       // 직책 수정
+        return repository.save(member);                     //  수정된 멤버를 DB에 저장 후 반환
     }
 }
 
