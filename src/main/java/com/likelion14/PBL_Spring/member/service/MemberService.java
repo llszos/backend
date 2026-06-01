@@ -62,7 +62,7 @@ public class MemberService {
         return true;                         // 성공하면 true 반환
     }
 
-    // Lion 등록
+    // 이름 등록
     public Member createLion(LionCreateRequest request) {
 
         if (repository.existsByName(request.getName())) {
@@ -70,13 +70,13 @@ public class MemberService {
         }
 
         Member member = Member.builder()
-                .name("홍길동")
-                .major("컴퓨터공학과")
-                .generation(13)
-                .part("BE")
+                .name(request.getName())
+                .major(request.getMajor())
+                .generation(request.getGeneration())
+                .part(request.getPart())
                 .roleType(RoleType.LION)
-                .studentId("20201234")
-                .position("아기사자")
+                .studentId(request.getStudentId())
+                .position(null)
                 .build();
 
         return repository.save(member);
